@@ -349,6 +349,36 @@ export const contactSchema = z.object({
   message: z.string().trim().max(4000).optional().or(z.literal('')),
 })
 
+// Backs the in-app "UVAA pilot: Feedback" form (migration
+// 028_pilot_feedback.sql) — see routes/feedback.js. Mirrors that table's
+// CHECK constraints one-for-one so a bad payload is rejected here with a
+// field-level message rather than as an opaque DB constraint error.
+// mayQuote/quoteNameRole/changeSuggestion/experienceDescription are the
+// form's optional questions (Q8/Q9/Q10/Q11) — everything else is required,
+// including reportUsefulness (Q6), which the form asks even though not
+// every respondent will have a ready report yet; that's the form's own
+// design, not enforced differently here.
+export const feedbackSchema = z.object({
+  fullName: z.string().trim().min(1, 'Name is required').max(200),
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+  lengthFeeling: z.enum(['TOO_LONG', 'A_LITTLE_LONG', 'ABOUT_RIGHT', 'COULD_BE_LONGER'], {
+    errorMap: () => ({ message: 'Select how the length felt' }),
+  }),
+  scenariosClarity: z.number().int().min(1).max(5),
+  scenariosRealism: z.number().int().min(1).max(5),
+  reportUsefulness: z.number().int().min(1).max(5),
+  wouldRecommend: z.enum(['YES', 'MAYBE', 'NO'], {
+    errorMap: () => ({ message: 'Select whether you would recommend UVAA' }),
+  }),
+  changeSuggestion: z.string().trim().max(2000).optional().or(z.literal('')),
+  experienceDescription: z.string().trim().max(2000).optional().or(z.literal('')),
+  mayQuote: z.enum(['YES_NAMED', 'YES_ANONYMOUS', 'NO']).optional(),
+  quoteNameRole: z.string().trim().max(200).optional().or(z.literal('')),
+  wantsCoaching: z.enum(['YES', 'NO', 'MAYBE_LATER'], {
+    errorMap: () => ({ message: 'Select an option for the development plan / coaching question' }),
+  }),
+})
+
 // Turns a ZodError into { field: message } the frontend can render next to
 // the relevant input, rather than a flat list.
 export function formatZodError(error) {

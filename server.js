@@ -8,6 +8,7 @@ import { adminRouter } from './src/routes/admin.js'
 import { organisationsRouter } from './src/routes/organisations.js'
 import { orgAdminRouter } from './src/routes/orgAdmin.js'
 import { contactRouter } from './src/routes/contact.js'
+import { feedbackRouter } from './src/routes/feedback.js'
 
 const app = express()
 
@@ -45,6 +46,7 @@ app.use('/admin', adminRouter)
 app.use('/org', organisationsRouter)
 app.use('/org-admin', orgAdminRouter)
 app.use('/contact', contactRouter)
+app.use('/feedback', feedbackRouter)
 
 // Centralised error handler — catches anything thrown/rejected inside a
 // route that wasn't already handled, so a bug returns a clean 500 instead

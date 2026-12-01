@@ -846,3 +846,45 @@ adminRouter.get('/export', asyncHandler(async (req, res) => {
   await workbook.xlsx.write(res)
   res.end()
 }))
+
+// ---------------------------------------------------------------------------
+// GET /admin/feedback — every "UVAA pilot: Feedback" submission (migration
+// 028_pilot_feedback.sql), newest first. Super-Admin-only, same as every
+// other route in this file (requireAuth + requireAdmin above) — pilot
+// feedback can be candid about the product and the org it came from, so
+// it gets the same gate as account disable/approve rather than the
+// looser is_admin-only checks admin.js used to rely on alone.
+// ---------------------------------------------------------------------------
+adminRouter.get('/feedback', asyncHandler(async (req, res) => {
+  const result = await pool.query(
+    `SELECT f.feedback_id, f.full_name, f.email, f.length_feeling, f.scenarios_clarity,
+            f.scenarios_realism, f.report_usefulness, f.would_recommend, f.change_suggestion,
+            f.experience_description, f.may_quote, f.quote_name_role, f.wants_coaching,
+            f.created_at, r.respondent_id, o.name AS organisation_name
+     FROM pilot_feedback f
+     JOIN respondents r ON r.respondent_id = f.respondent_id
+     JOIN organisations o ON o.org_id = r.organisation_id
+     ORDER BY f.created_at DESC`,
+  )
+
+  const feedback = result.rows.map((row) => ({
+    id: row.feedback_id,
+    respondentId: row.respondent_id,
+    organisationName: row.organisation_name,
+    fullName: row.full_name,
+    email: row.email,
+    lengthFeeling: row.length_feeling,
+    scenariosClarity: row.scenarios_clarity,
+    scenariosRealism: row.scenarios_realism,
+    reportUsefulness: row.report_usefulness,
+    wouldRecommend: row.would_recommend,
+    changeSuggestion: row.change_suggestion,
+    experienceDescription: row.experience_description,
+    mayQuote: row.may_quote,
+    quoteNameRole: row.quote_name_role,
+    wantsCoaching: row.wants_coaching,
+    createdAt: row.created_at,
+  }))
+
+  return res.status(200).json({ feedback })
+}))
